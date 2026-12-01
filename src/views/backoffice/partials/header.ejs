@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Back-office' %> — MDL Beaussier</title>
+  <link rel="stylesheet" href="/bootstrap/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="/backoffice">MDL Beaussier — Back-office</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#boNavbar">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="boNavbar">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="/backoffice">Tableau de bord</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/backoffice/associations">Associations</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/backoffice/events">Événements</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link text-info" href="/">Voir le site public</a>
+          </li>
+        </ul>
+        <div class="d-flex align-items-center gap-3 text-light">
+          <% if (currentUser) { %>
+            <span class="small">
+              <%= currentUser.name %>
+              <span class="badge bg-secondary text-uppercase ms-1"><%= currentUser.role %></span>
+            </span>
+            <form method="POST" action="/logout" class="m-0">
+              <button type="submit" class="btn btn-outline-light btn-sm">Déconnexion</button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <main class="container pb-5">

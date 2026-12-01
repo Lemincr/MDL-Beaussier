@@ -1,0 +1,64 @@
+<%- include('../partials/header', { title: isEdit ? 'Modifier une association' : 'Nouvelle association' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0"><%= isEdit ? 'Modifier une association' : 'Créer une association' %></h1>
+  <a href="/backoffice/associations" class="btn btn-outline-secondary">Retour</a>
+</div>
+
+<% if (error) { %>
+  <div class="alert alert-danger"><%= error %></div>
+<% } %>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="POST" action="<%= isEdit ? '/backoffice/associations/' + association._id : '/backoffice/associations' %>">
+      <div class="mb-3">
+        <label class="form-label" for="name">Nom de l'association</label>
+        <input class="form-control" id="name" name="name" type="text" required value="<%= association ? (association.name || '') : '' %>">
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="description">Description</label>
+        <textarea class="form-control" id="description" name="description" rows="4" required><%= association ? (association.description || '') : '' %></textarea>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label" for="contact">Contact (email ou téléphone)</label>
+          <input class="form-control" id="contact" name="contact" type="text" required value="<%= association ? (association.contact || '') : '' %>">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="logo">URL / chemin du logo</label>
+          <input class="form-control" id="logo" name="logo" type="text" value="<%= association ? (association.logo || '') : '' %>">
+        </div>
+      </div>
+
+      <% if (currentUser && currentUser.role === 'admin') { %>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label" for="manager">Responsable (Manager)</label>
+            <select class="form-select" id="manager" name="manager">
+              <option value="">-- Aucun --</option>
+              <% managers.forEach((m) => { %>
+                <option value="<%= m._id %>" <%= association && association.manager && String(association.manager) === String(m._id) ? 'selected' : '' %>>
+                  <%= m.name %> (<%= m.email %> - <%= m.role %>)
+                </option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="status">Statut</label>
+            <select class="form-select" id="status" name="status">
+              <option value="active" <%= !association || association.status === 'active' ? 'selected' : '' %>>Active</option>
+              <option value="inactive" <%= association && association.status === 'inactive' ? 'selected' : '' %>>Inactive</option>
+            </select>
+          </div>
+        </div>
+      <% } %>
+
+      <button type="submit" class="btn btn-primary"><%= isEdit ? 'Enregistrer les modifications' : "Créer l'association" %></button>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,65 @@
+<%- include('../partials/header', { title: 'Associations' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Gestion des associations</h1>
+  <% if (currentUser && currentUser.role === 'admin') { %>
+    <a href="/backoffice/associations/new" class="btn btn-primary">+ Nouvelle association</a>
+  <% } %>
+</div>
+
+<% if (associations.length === 0) { %>
+  <div class="alert alert-info">Aucune association trouvée pour votre compte.</div>
+<% } else { %>
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Nom</th>
+            <th>Contact</th>
+            <th>Responsable</th>
+            <th>Statut</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% associations.forEach((asso) => { %>
+            <tr>
+              <td>
+                <div class="fw-semibold"><%= asso.name %></div>
+                <div class="small text-muted text-truncate" style="max-width: 320px;"><%= asso.description %></div>
+              </td>
+              <td><%= asso.contact %></td>
+              <td>
+                <% if (asso.manager) { %>
+                  <%= asso.manager.name %> <span class="text-muted small">(<%= asso.manager.email %>)</span>
+                <% } else { %>
+                  <span class="text-muted">Non assigné</span>
+                <% } %>
+              </td>
+              <td>
+                <% if (asso.status === 'active') { %>
+                  <span class="badge bg-success">Active</span>
+                <% } else { %>
+                  <span class="badge bg-secondary">Inactive</span>
+                <% } %>
+              </td>
+              <td class="text-end">
+                <a href="/backoffice/associations/<%= asso._id %>/edit" class="btn btn-sm btn-outline-primary">Modifier</a>
+                <% if (currentUser && currentUser.role === 'admin') { %>
+                  <form method="POST" action="/backoffice/associations/<%= asso._id %>/toggle-status" class="d-inline">
+                    <button type="submit" class="btn btn-sm <%= asso.status === 'active' ? 'btn-outline-warning' : 'btn-outline-success' %>">
+                      <%= asso.status === 'active' ? 'Désactiver' : 'Activer' %>
+                    </button>
+                  </form>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>
