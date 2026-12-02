@@ -9,3 +9,5 @@ declare module 'express-session' {
     userRole?: UserRole;
   }
 }
+
+export {};

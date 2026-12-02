@@ -1,0 +1,78 @@
+<%- include('../partials/header', { title: isEdit ? 'Modifier un événement' : 'Nouvel événement' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0"><%= isEdit ? 'Modifier un événement' : 'Créer un événement' %></h1>
+  <a href="/backoffice/events" class="btn btn-outline-secondary">Retour</a>
+</div>
+
+<% if (error) { %>
+  <div class="alert alert-danger"><%= error %></div>
+<% } %>
+
+<%
+  let formattedDate = '';
+  if (event && event.date) {
+    const d = new Date(event.date);
+    if (!Number.isNaN(d.getTime())) {
+      formattedDate = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    }
+  }
+%>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="POST" action="<%= isEdit ? '/backoffice/events/' + event._id : '/backoffice/events' %>">
+      <div class="mb-3">
+        <label class="form-label" for="title">Titre</label>
+        <input class="form-control" id="title" name="title" type="text" required value="<%= event ? (event.title || '') : '' %>">
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="description">Description</label>
+        <textarea class="form-control" id="description" name="description" rows="4" required><%= event ? (event.description || '') : '' %></textarea>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label" for="date">Date et heure</label>
+          <input class="form-control" id="date" name="date" type="datetime-local" required value="<%= formattedDate %>">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="location">Lieu</label>
+          <input class="form-control" id="location" name="location" type="text" required value="<%= event ? (event.location || '') : '' %>">
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <label class="form-label" for="capacity">Capacité (places)</label>
+          <input class="form-control" id="capacity" name="capacity" type="number" min="1" required value="<%= event ? (event.capacity || 1) : 20 %>">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="category">Catégorie</label>
+          <input class="form-control" id="category" name="category" type="text" required value="<%= event ? (event.category || '') : '' %>" placeholder="Ex: Sport, Soirée, Culture">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="association">Association organisatrice</label>
+          <select class="form-select" id="association" name="association" required>
+            <option value="">-- Choisir --</option>
+            <% associations.forEach((a) => { %>
+              <option value="<%= a._id %>" <%= event && String(event.association) === String(a._id) ? 'selected' : '' %>>
+                <%= a.name %>
+              </option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-check mb-4">
+        <input class="form-check-input" id="published" name="published" type="checkbox" <%= event && (event.published === true || event.published === 'on' || event.published === 'true') ? 'checked' : '' %>>
+        <label class="form-check-label" for="published">Publier immédiatement l'événement</label>
+      </div>
+
+      <button type="submit" class="btn btn-primary"><%= isEdit ? 'Enregistrer les modifications' : "Créer l'événement" %></button>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,11 @@
+<%- include('partials/header', { title: title || 'Erreur' }) %>
+
+<div class="card shadow-sm border-danger">
+  <div class="card-body p-4">
+    <h1 class="h4 text-danger mb-2">Erreur <%= status %> — <%= title %></h1>
+    <p class="mb-3"><%= message %></p>
+    <a href="/backoffice" class="btn btn-secondary">Retour au tableau de bord</a>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

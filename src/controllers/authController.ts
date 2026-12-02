@@ -1,86 +1,86 @@
 import { Request, Response } from 'express';
+import fs from 'fs';
+import path from 'path';
 import bcrypt from 'bcryptjs';
+import { validationResult } from 'express-validator';
 import User from '../models/User';
+import { escapeHtml, wantsJson } from '../utils/http';
 
-/**
- * Traitement de l'inscription
- * Route : POST /register
- */
-export async function register(req: Request, res: Response): Promise<void> {
-  try {
-    const { name, email, password } = req.body;
+function viewExists(relativeViewPath: string): boolean {
+  return fs.existsSync(path.join(process.cwd(), 'src', 'views', `${relativeViewPath}.ejs`));
+}
 
-    // 1. Validation de base des champs obligatoires
-    if (!name || !email || !password) {
-      if (req.headers.accept?.includes('application/json')) {
-        res.status(400).json({ error: 'Tous les champs (nom, email, mot de passe) sont obligatoires.' });
-        return;
-      }
-      res.status(400).render('auth/register', {
-        error: 'Tous les champs sont obligatoires.',
-        formData: { name, email }
-      });
-      return;
-    }
+function renderAuthFallback(
+  res: Response,
+  mode: 'login' | 'register',
+  error: string | null,
+  formData: { name?: string; email?: string } = {}
+): void {
+  const title = mode === 'login' ? 'Connexion' : 'Inscription';
+  const action = mode === 'login' ? '/login' : '/register';
+  const errorHtml = error ? `<div class="alert alert-danger">${escapeHtml(error)}</div>` : '';
+  const nameField =
+    mode === 'register'
+      ? `<div class="mb-3">
+          <label class="form-label" for="name">Nom complet</label>
+          <input class="form-control" id="name" name="name" type="text" required value="${escapeHtml(formData.name || '')}">
+        </div>`
+      : '';
 
-    // 2. Vérification de l'unicité de l'email
-    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
-    if (existingUser) {
-      if (req.headers.accept?.includes('application/json')) {
-        res.status(400).json({ error: 'Cet email est déjà associé à un compte.' });
-        return;
-      }
-      res.status(400).render('auth/register', {
-        error: 'Cet email est déjà associé à un compte.',
-        formData: { name, email }
-      });
-      return;
-    }
+  res.send(`<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${title} - MDL Beaussier</title>
+  <link rel="stylesheet" href="/bootstrap/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+  <div class="container py-5" style="max-width: 460px;">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-3">${title} — MDL Beaussier</h1>
+        ${errorHtml}
+        <form method="POST" action="${action}">
+          ${nameField}
+          <div class="mb-3">
+            <label class="form-label" for="email">Email</label>
+            <input class="form-control" id="email" name="email" type="email" required value="${escapeHtml(formData.email || '')}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="password">Mot de passe</label>
+            <input class="form-control" id="password" name="password" type="password" required>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">${title}</button>
+        </form>
+        <div class="mt-3 text-center">
+          ${mode === 'login' ? '<a href="/register">Créer un compte</a>' : '<a href="/login">Déjà inscrit ? Se connecter</a>'}
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`);
+}
 
-    // 3. Hachage du mot de passe avec bcryptjs
-    const saltRounds = 10;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
-
-    // 4. Création de l'utilisateur (rôle par défaut : student)
-    const newUser = await User.create({
-      name: name.trim(),
-      email: email.toLowerCase().trim(),
-      password: hashedPassword,
-      role: 'student'
-    });
-
-    // 5. Initialisation de la session utilisateur
-    req.session.userId = newUser._id.toString();
-    req.session.userName = newUser.name;
-    req.session.userEmail = newUser.email;
-    req.session.userRole = newUser.role;
-
-    // 6. Réponse selon le format attendu (JSON ou redirection)
-    if (req.headers.accept?.includes('application/json')) {
-      res.status(201).json({
-        message: 'Inscription réussie',
-        user: {
-          id: newUser._id,
-          name: newUser.name,
-          email: newUser.email,
-          role: newUser.role
-        }
-      });
-      return;
-    }
-
-    res.redirect('/');
-  } catch (err: any) {
-    console.error('Erreur lors de l\'inscription :', err);
-    if (req.headers.accept?.includes('application/json')) {
-      res.status(500).json({ error: 'Erreur interne du serveur lors de l\'inscription.' });
-      return;
-    }
-    res.status(500).render('auth/register', {
-      error: 'Une erreur est survenue, veuillez réessayer.',
-      formData: req.body
-    });
+function sendAuthError(
+  req: Request,
+  res: Response,
+  status: number,
+  mode: 'login' | 'register',
+  message: string,
+  formData: { name?: string; email?: string } = {}
+): void {
+  if (wantsJson(req)) {
+    res.status(status).json({ error: message });
+    return;
   }
+  res.status(status);
+  if (viewExists(`auth/${mode}`)) {
+    res.render(`auth/${mode}`, { error: message, formData });
+    return;
+  }
+  renderAuthFallback(res, mode, message, formData);
 }
 
 /**
@@ -88,8 +88,15 @@ export async function register(req: Request, res: Response): Promise<void> {
  * Route : GET /register
  */
 export function showRegisterForm(req: Request, res: Response): void {
-  // Squelette à compléter : renvoie vers la vue du formulaire d'inscription
-  res.render('auth/register', { error: null, formData: {} });
+  if (req.session.userId) {
+    res.redirect(req.session.userRole === 'admin' || req.session.userRole === 'manager' ? '/backoffice' : '/');
+    return;
+  }
+  if (viewExists('auth/register')) {
+    res.render('auth/register', { error: null, formData: {} });
+    return;
+  }
+  renderAuthFallback(res, 'register', null);
 }
 
 /**
@@ -97,8 +104,100 @@ export function showRegisterForm(req: Request, res: Response): void {
  * Route : GET /login
  */
 export function showLoginForm(req: Request, res: Response): void {
-  // Squelette à compléter : renvoie vers la vue du formulaire de connexion
-  res.render('auth/login', { error: null });
+  if (req.session.userId) {
+    res.redirect(req.session.userRole === 'admin' || req.session.userRole === 'manager' ? '/backoffice' : '/');
+    return;
+  }
+  if (viewExists('auth/login')) {
+    res.render('auth/login', { error: null, formData: {} });
+    return;
+  }
+  renderAuthFallback(res, 'login', null);
+}
+
+/**
+ * Traitement de l'inscription
+ * Route : POST /register
+ */
+export async function register(req: Request, res: Response): Promise<void> {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      const firstMsg = errors.array()[0]?.msg || 'Données invalides.';
+      if (wantsJson(req)) {
+        res.status(400).json({ error: firstMsg, errors: errors.array() });
+        return;
+      }
+      sendAuthError(req, res, 400, 'register', firstMsg, {
+        name: req.body?.name,
+        email: req.body?.email
+      });
+      return;
+    }
+
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      sendAuthError(req, res, 400, 'register', 'Tous les champs (nom, email, mot de passe) sont obligatoires.', {
+        name,
+        email
+      });
+      return;
+    }
+
+    const normalizedEmail = String(email).toLowerCase().trim();
+    const existingUser = await User.findOne({ email: normalizedEmail });
+    if (existingUser) {
+      sendAuthError(req, res, 400, 'register', 'Cet email est déjà associé à un compte.', {
+        name,
+        email
+      });
+      return;
+    }
+
+    const hashedPassword = await bcrypt.hash(String(password), 10);
+
+    const newUser = await User.create({
+      name: String(name).trim(),
+      email: normalizedEmail,
+      password: hashedPassword,
+      role: 'student'
+    });
+
+    req.session.userId = newUser._id.toString();
+    req.session.userName = newUser.name;
+    req.session.userEmail = newUser.email;
+    req.session.userRole = newUser.role;
+
+    req.session.save((saveErr) => {
+      if (saveErr) {
+        console.error('Erreur sauvegarde session :', saveErr);
+        sendAuthError(req, res, 500, 'register', 'Erreur lors de la création de la session.');
+        return;
+      }
+
+      if (wantsJson(req)) {
+        res.status(201).json({
+          message: 'Inscription réussie',
+          user: {
+            id: newUser._id,
+            name: newUser.name,
+            email: newUser.email,
+            role: newUser.role
+          }
+        });
+        return;
+      }
+
+      res.redirect('/');
+    });
+  } catch (err) {
+    console.error("Erreur lors de l'inscription :", err);
+    sendAuthError(req, res, 500, 'register', 'Erreur interne du serveur lors de l\'inscription.', {
+      name: req.body?.name,
+      email: req.body?.email
+    });
+  }
 }
 
 /**
@@ -106,23 +205,100 @@ export function showLoginForm(req: Request, res: Response): void {
  * Route : POST /login
  */
 export async function login(req: Request, res: Response): Promise<void> {
-  // Squelette à compléter :
-  // 1. Récupérer email et password depuis req.body
-  // 2. Vérifier si l'utilisateur existe dans User
-  // 3. Comparer avec bcrypt.compare(password, user.password)
-  // 4. Stocker l'utilisateur dans req.session
-  // 5. Rediriger selon le rôle (admin/manager -> /backoffice, student -> /)
-  throw new Error('Fonction login non implémentée pour le moment.');
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      const firstMsg = errors.array()[0]?.msg || 'Identifiants invalides.';
+      if (wantsJson(req)) {
+        res.status(400).json({ error: firstMsg, errors: errors.array() });
+        return;
+      }
+      sendAuthError(req, res, 400, 'login', firstMsg, { email: req.body?.email });
+      return;
+    }
+
+    const { email, password } = req.body;
+    if (!email || !password) {
+      sendAuthError(req, res, 400, 'login', 'Email et mot de passe obligatoires.', { email });
+      return;
+    }
+
+    const normalizedEmail = String(email).toLowerCase().trim();
+    const user = await User.findOne({ email: normalizedEmail });
+
+    if (!user) {
+      sendAuthError(req, res, 401, 'login', 'Email ou mot de passe incorrect.', { email });
+      return;
+    }
+
+    const isPasswordValid = await user.comparePassword(String(password));
+    if (!isPasswordValid) {
+      sendAuthError(req, res, 401, 'login', 'Email ou mot de passe incorrect.', { email });
+      return;
+    }
+
+    req.session.userId = user._id.toString();
+    req.session.userName = user.name;
+    req.session.userEmail = user.email;
+    req.session.userRole = user.role;
+
+    req.session.save((saveErr) => {
+      if (saveErr) {
+        console.error('Erreur sauvegarde session :', saveErr);
+        sendAuthError(req, res, 500, 'login', 'Erreur lors de la création de la session.');
+        return;
+      }
+
+      if (wantsJson(req)) {
+        res.status(200).json({
+          message: 'Connexion réussie',
+          user: {
+            id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role
+          }
+        });
+        return;
+      }
+
+      if (user.role === 'admin' || user.role === 'manager') {
+        res.redirect('/backoffice');
+        return;
+      }
+      res.redirect('/');
+    });
+  } catch (err) {
+    console.error('Erreur lors de la connexion :', err);
+    sendAuthError(req, res, 500, 'login', 'Erreur interne du serveur lors de la connexion.', {
+      email: req.body?.email
+    });
+  }
 }
 
 /**
  * Traitement de la déconnexion
  * Route : POST /logout ou GET /logout
  */
-export async function logout(req: Request, res: Response): Promise<void> {
-  // Squelette à compléter :
-  // 1. Détruire la session avec req.session.destroy(...)
-  // 2. Nettoyer le cookie de session avec res.clearCookie(...)
-  // 3. Rediriger vers /login ou /
-  throw new Error('Fonction logout non implémentée pour le moment.');
+export function logout(req: Request, res: Response): void {
+  req.session.destroy((err) => {
+    if (err) {
+      console.error('Erreur lors de la déconnexion :', err);
+      if (wantsJson(req)) {
+        res.status(500).json({ error: 'Erreur lors de la déconnexion.' });
+        return;
+      }
+      res.redirect('/');
+      return;
+    }
+
+    res.clearCookie('connect.sid');
+
+    if (wantsJson(req)) {
+      res.status(200).json({ message: 'Déconnexion réussie' });
+      return;
+    }
+
+    res.redirect('/login');
+  });
 }

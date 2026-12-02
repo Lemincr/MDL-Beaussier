@@ -1,9 +1,15 @@
 import express, { Request, Response, NextFunction } from 'express';
 import path from 'path';
+import session from 'express-session';
+import MongoStore from 'connect-mongo';
+import methodOverride from 'method-override';
+import './types/session';
 import userRoutes from './routes/userRoutes';
 import associationRoutes from './routes/associationRoutes';
 import eventRoutes from './routes/eventRoutes';
 import registrationRoutes from './routes/registrationRoutes';
+import authRoutes from './routes/authRoutes';
+import backofficeRoutes from './routes/backofficeRoutes';
 
 const app = express();
 
@@ -12,8 +18,40 @@ app.set('views', path.join(process.cwd(), 'src', 'views'));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(methodOverride('_method'));
 app.use(express.static(path.join(process.cwd(), 'public')));
+app.use('/bootstrap', express.static(path.join(process.cwd(), 'node_modules', 'bootstrap', 'dist')));
 
+const sessionSecret = process.env.SESSION_SECRET || 'mdl-beaussier-dev-secret';
+const mongoUrl = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/mdl_beaussier';
+
+app.use(
+  session({
+    secret: sessionSecret,
+    resave: false,
+    saveUninitialized: false,
+    store: process.env.NODE_ENV === 'test' ? undefined : MongoStore.create({ mongoUrl }),
+    cookie: {
+      httpOnly: true,
+      maxAge: 1000 * 60 * 60 * 24 // 24 heures
+    }
+  })
+);
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+  res.locals.currentUser = req.session.userId
+    ? {
+        id: req.session.userId,
+        name: req.session.userName,
+        email: req.session.userEmail,
+        role: req.session.userRole
+      }
+    : null;
+  next();
+});
+
+app.use('/', authRoutes);
+app.use('/backoffice', backofficeRoutes);
 app.use('/', userRoutes);
 app.use('/', associationRoutes);
 app.use('/', eventRoutes);
