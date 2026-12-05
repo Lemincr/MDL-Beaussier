@@ -1,0 +1,39 @@
+<%- include('../partials/header', { title: 'Associations' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-1">Associations de l'école</h1>
+    <p class="text-muted mb-0">Liste des associations actives de l'établissement.</p>
+  </div>
+</div>
+
+<% if (associations.length === 0) { %>
+  <div class="alert alert-info">Aucune association active n'est disponible actuellement.</div>
+<% } else { %>
+  <div class="row g-3">
+    <% associations.forEach((asso) => { %>
+      <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="asso-logo">
+                <%= asso.name.slice(0, 2).toUpperCase() %>
+              </div>
+              <div>
+                <h2 class="h5 mb-0"><%= asso.name %></h2>
+                <div class="small text-muted">Contact : <%= asso.contact %></div>
+              </div>
+            </div>
+            <p class="card-text text-secondary flex-grow-1"><%= asso.description %></p>
+            <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+              <a href="/events?association=<%= asso._id %>" class="small text-decoration-none">Voir ses événements</a>
+              <a href="/associations/<%= asso._id %>" class="btn btn-sm btn-primary">Consulter</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>
