@@ -1,0 +1,98 @@
+<%- include('../partials/header', { title: event.title }) %>
+
+<div class="mb-3">
+  <a href="/events" class="btn btn-sm btn-outline-secondary">&larr; Retour aux événements</a>
+</div>
+
+<% if (successMessage) { %>
+  <div class="alert alert-success"><%= successMessage %></div>
+<% } %>
+
+<% if (errorMessage) { %>
+  <div class="alert alert-danger"><%= errorMessage %></div>
+<% } %>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+          <span class="badge bg-info text-dark"><%= event.category %></span>
+          <% if (!event.published) { %>
+            <span class="badge bg-warning text-dark">Brouillon (non publié)</span>
+          <% } %>
+        </div>
+
+        <h1 class="h3 mb-3"><%= event.title %></h1>
+
+        <p class="mb-4" style="white-space: pre-line;"><%= event.description %></p>
+
+        <hr>
+
+        <div class="row g-3 small">
+          <div class="col-sm-6">
+            <div class="text-muted">Date et heure</div>
+            <div class="fw-semibold"><%= new Date(event.date).toLocaleString('fr-FR') %></div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted">Lieu</div>
+            <div class="fw-semibold"><%= event.location %></div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted">Association organisatrice</div>
+            <div class="fw-semibold">
+              <% if (event.association) { %>
+                <a href="/associations/<%= event.association._id %>"><%= event.association.name %></a>
+              <% } else { %>
+                -
+              <% } %>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted">Contact association</div>
+            <div class="fw-semibold"><%= event.association ? event.association.contact : '-' %></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h2 class="h5 mb-3">Inscription à l'événement</h2>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Places disponibles</span>
+            <span class="fw-semibold"><%= remainingSpots %> / <%= event.capacity %></span>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <% const ratio = event.capacity > 0 ? Math.min(100, Math.round((confirmedCount / event.capacity) * 100)) : 100; %>
+            <div class="progress-bar <%= remainingSpots === 0 ? 'bg-danger' : 'bg-success' %>" style="width: <%= ratio %>%;"></div>
+          </div>
+        </div>
+
+        <% if (!currentUser) { %>
+          <p class="small text-muted mb-3">Connectez-vous avec votre compte étudiant pour vous inscrire à cet événement.</p>
+          <a href="/login" class="btn btn-primary w-100">Se connecter pour s'inscrire</a>
+        <% } else if (userRegistration && userRegistration.status === 'confirmed') { %>
+          <div class="alert alert-success py-2 small mb-3">
+            Vous êtes inscrit à cet événement.
+          </div>
+          <form method="POST" action="/registrations/<%= userRegistration._id %>/cancel">
+            <button type="submit" class="btn btn-outline-danger w-100">Annuler mon inscription</button>
+          </form>
+        <% } else if (remainingSpots <= 0) { %>
+          <button type="button" class="btn btn-secondary w-100" disabled>Événement complet</button>
+        <% } else { %>
+          <form method="POST" action="/events/<%= event._id %>/register">
+            <button type="submit" class="btn btn-success w-100">S'inscrire à l'événement</button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
