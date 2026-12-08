@@ -6,6 +6,10 @@
       <div class="card-body p-4">
         <h1 class="h4 mb-3">Connexion</h1>
 
+        <% if (typeof successMessage !== 'undefined' && successMessage) { %>
+          <div class="alert alert-success"><%= successMessage %></div>
+        <% } %>
+
         <% if (error) { %>
           <div class="alert alert-danger"><%= error %></div>
         <% } %>
@@ -23,7 +27,7 @@
             >
           </div>
 
-          <div class="mb-3">
+          <div class="mb-2">
             <label for="password" class="form-label">Mot de passe</label>
             <input
               type="password"
@@ -32,6 +36,10 @@
               name="password"
               required
             >
+          </div>
+
+          <div class="mb-3 text-end">
+            <a href="/forgot-password" class="small">Mot de passe oublié ?</a>
           </div>
 
           <button type="submit" class="btn btn-primary w-100">Se connecter</button>

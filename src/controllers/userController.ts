@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import bcrypt from 'bcryptjs';
 import User from '../models/User';
 
 export async function listUsers(req: Request, res: Response) {
@@ -44,7 +45,12 @@ export async function createUser(req: Request, res: Response) {
 
 export async function updateUser(req: Request, res: Response) {
   try {
-    const updated = await User.findByIdAndUpdate(req.params.id, req.body, {
+    const updateData = { ...req.body };
+    if (updateData.password) {
+      updateData.password = await bcrypt.hash(String(updateData.password), 10);
+    }
+
+    const updated = await User.findByIdAndUpdate(req.params.id, updateData, {
       new: true,
       runValidators: true
     }).select('-password');
