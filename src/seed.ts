@@ -1,6 +1,5 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
 import { connectDB } from './config/database';
 import User from './models/User';
 import Association from './models/Association';
@@ -15,40 +14,38 @@ async function seed() {
   await Association.deleteMany({});
   await User.deleteMany({});
 
-  const hashedPassword = await bcrypt.hash('password123', 10);
-
   const admin = await User.create({
     name: 'Admin MDL',
     email: 'admin@beaussier.fr',
-    password: hashedPassword,
+    password: 'password123',
     role: 'admin'
   });
 
   const manager1 = await User.create({
     name: 'Lucas Responsable BDE',
     email: 'bde@beaussier.fr',
-    password: hashedPassword,
+    password: 'password123',
     role: 'manager'
   });
 
   const manager2 = await User.create({
     name: 'Sarah Responsable BDS',
     email: 'bds@beaussier.fr',
-    password: hashedPassword,
+    password: 'password123',
     role: 'manager'
   });
 
   const student1 = await User.create({
     name: 'Emma Étudiante',
     email: 'emma@beaussier.fr',
-    password: hashedPassword,
+    password: 'password123',
     role: 'student'
   });
 
   const student2 = await User.create({
     name: 'Hugo Étudiant',
     email: 'hugo@beaussier.fr',
-    password: hashedPassword,
+    password: 'password123',
     role: 'student'
   });
 

@@ -232,3 +232,25 @@ test('Mot de passe oublié : expiration et invalidation des anciens liens', asyn
   });
   assert.equal(expiredPost.status, 400);
 });
+
+test('Hachage bcrypt : deux utilisateurs avec le même mot de passe ont un hash unique en base', async () => {
+  const u1 = await User.create({
+    name: 'Alice',
+    email: 'alice@beaussier.fr',
+    password: 'samePassword123',
+    role: 'student'
+  });
+
+  const u2 = await User.create({
+    name: 'Bob',
+    email: 'bob@beaussier.fr',
+    password: 'samePassword123',
+    role: 'student'
+  });
+
+  assert.notEqual(u1.password, 'samePassword123');
+  assert.notEqual(u2.password, 'samePassword123');
+  assert.notEqual(u1.password, u2.password);
+  assert.equal(await u1.comparePassword('samePassword123'), true);
+  assert.equal(await u2.comparePassword('samePassword123'), true);
+});
